@@ -77,7 +77,7 @@
       "errors": [
         {
           "line": 1,
-          "message": "usage: wait <selector>|<ms>|--text <text>|--url <glob>|--load load|domcontentloaded|networkidle"
+          "message": "usage: wait <selector>|<ms>|--text <text>|--url <glob>|--load load|domcontentloaded|networkidle|--fn <expression>"
         }
       ]
     },
@@ -87,17 +87,17 @@
       "errors": [
         {
           "line": 1,
-          "message": "usage: wait <selector>|<ms>|--text <text>|--url <glob>|--load load|domcontentloaded|networkidle"
+          "message": "usage: wait <selector>|<ms>|--text <text>|--url <glob>|--load load|domcontentloaded|networkidle|--fn <expression>"
         }
       ]
     },
     {
       "name": "10",
-      "text": "wait --fn x",
+      "text": "wait --download x",
       "errors": [
         {
           "line": 1,
-          "message": "wait --fn is not supported in journeys: it runs page script or saves files."
+          "message": "wait --download is not supported in journeys: it saves files."
         }
       ]
     },
@@ -517,7 +517,7 @@
       "errors": [
         {
           "line": 2,
-          "message": "'pdf' is not supported in journeys. Supported: allow, feature, end, open, back, forward, reload, click, dblclick, hover, focus, scrollintoview, fill, type, check, uncheck, select, upload, drag, scroll, press, keyboard, find, wait, set, snapshot, get, console, errors, network, links, screenshot, a11y, timings, vitals, metrics, is, expect."
+          "message": "'pdf' is not supported in journeys. Supported: allow, feature, end, open, back, forward, reload, click, dblclick, hover, focus, scrollintoview, fill, type, check, uncheck, select, upload, drag, scroll, press, keyboard, find, wait, set, snapshot, get, eval, console, errors, network, links, screenshot, a11y, timings, vitals, metrics, is, expect."
         },
         {
           "line": 3,
@@ -603,7 +603,7 @@
       "errors": [
         {
           "line": 1,
-          "message": "usage: wait <selector>|<ms>|--text <text>|--url <glob>|--load load|domcontentloaded|networkidle"
+          "message": "usage: wait <selector>|<ms>|--text <text>|--url <glob>|--load load|domcontentloaded|networkidle|--fn <expression>"
         }
       ]
     },

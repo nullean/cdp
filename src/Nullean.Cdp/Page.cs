@@ -373,7 +373,7 @@ public sealed class Page
 	)
 	{
 		ArgumentNullException.ThrowIfNull(expression);
-		var wrapped = "(async () => { const value = (" + expression + "\n); return value ? { value } : null; })()";
+		var wrapped = "(async () => { const value = await (" + expression + "\n); return value ? { value } : null; })()";
 		JsonElement found = default;
 		await PollAsync(
 			async () =>

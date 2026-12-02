@@ -55,6 +55,8 @@ public class JourneyParseTests
 		One("keyboard inserttext $env:TOKEN").Should().Be(new KeyboardCommand("inserttext", "$env:TOKEN"));
 		One("wait --url \"**/done\"").Should().Be(new WaitCommand(null, null, Url: "**/done"));
 		One("wait --load networkidle").Should().Be(new WaitCommand(null, null, LoadState: "networkidle"));
+		One("wait --fn \"window.pagefind\"").Should().Be(new WaitCommand(null, null, Function: "window.pagefind"));
+		One("eval \"1 + 1\"").Should().Be(new ReadCommand("eval", null, Expression: "1 + 1"));
 		One("set viewport 800 600 2").Should().Be(new SetCommand("viewport", 800, 600) { Scale = 2 });
 		One("set device \"iPhone 15\"").Should().Be(new SetCommand("device") { Device = "iPhone 15" });
 		One("set geo 52.37 4.89").Should().Be(new SetCommand("geo") { Position = (52.37, 4.89) });
@@ -206,7 +208,7 @@ public class JourneyParseTests
 		Error("open /\npdf a.pdf\nfill #q\nfind nth li\nclick \"open")
 			.Should()
 			.Be(
-				"x.journey:2: 'pdf' is not supported in journeys. Supported: allow, feature, end, open, back, forward, reload, click, dblclick, hover, focus, scrollintoview, fill, type, check, uncheck, select, upload, drag, scroll, press, keyboard, find, wait, set, snapshot, get, console, errors, network, links, screenshot, a11y, timings, vitals, metrics, is, expect.\n" +
+				"x.journey:2: 'pdf' is not supported in journeys. Supported: allow, feature, end, open, back, forward, reload, click, dblclick, hover, focus, scrollintoview, fill, type, check, uncheck, select, upload, drag, scroll, press, keyboard, find, wait, set, snapshot, get, eval, console, errors, network, links, screenshot, a11y, timings, vitals, metrics, is, expect.\n" +
 					"x.journey:3: usage: fill <selector> <text>\n" + "x.journey:4: usage: find nth <n> <selector> [action] [text]\n" +
 					"x.journey:5: the double quote is not closed"
 			);
@@ -219,9 +221,12 @@ public class JourneyParseTests
 	[Arguments("find nth x li", "usage: find nth <n> <selector> [action] [text]")]
 	[Arguments("find first @e3 click", "'@e3' is an agent-browser ref, which changes from run to run; use find role <role> --name <name>, find text, or a CSS selector.")]
 	[Arguments("find role button --name", "--name needs a value")]
-	[Arguments("wait --load idle", "usage: wait <selector>|<ms>|--text <text>|--url <glob>|--load load|domcontentloaded|networkidle")]
-	[Arguments("wait --url", "usage: wait <selector>|<ms>|--text <text>|--url <glob>|--load load|domcontentloaded|networkidle")]
-	[Arguments("wait --fn x", "wait --fn is not supported in journeys: it runs page script or saves files.")]
+	[Arguments("wait --load idle", "usage: wait <selector>|<ms>|--text <text>|--url <glob>|--load load|domcontentloaded|networkidle|--fn <expression>")]
+	[Arguments("wait --url", "usage: wait <selector>|<ms>|--text <text>|--url <glob>|--load load|domcontentloaded|networkidle|--fn <expression>")]
+	[Arguments("wait --fn", "usage: wait <selector>|<ms>|--text <text>|--url <glob>|--load load|domcontentloaded|networkidle|--fn <expression>")]
+	[Arguments("eval", "usage: eval <js>")]
+	[Arguments("eval a b", "usage: eval <js>")]
+	[Arguments("wait --download x", "wait --download is not supported in journeys: it saves files.")]
 	[Arguments("set device Nokia", "unknown device 'Nokia'; known: Desktop Chrome, Galaxy S9+, Pixel 5, Pixel 7, iPad Mini, iPad Pro 11, iPhone 12, iPhone 13, iPhone 14, iPhone 15, iPhone 15 Pro Max, iPhone SE")]
 	[Arguments("set viewport 0 600", "usage: set viewport <width> <height> [scale]")]
 	[Arguments("set geo 91 0", "usage: set geo <latitude> <longitude>")]
@@ -288,6 +293,14 @@ public class JourneyParseTests
 			.ToAgentBrowserBatch()
 			.Should()
 			.Be("[[\"open\",\"https://x.test/\"],[\"vitals\"],[\"get\",\"title\"]]\n");
+
+	[Test]
+	public void ExportKeepsEvalAndWaitFnBecauseAgentBrowserHasThem() =>
+		Journey
+			.Parse("open https://x.test/\nwait --fn \"window.pagefind\"\neval \"window.pagefind.search('a')\"")
+			.ToAgentBrowserBatch()
+			.Should()
+			.Be("[[\"open\",\"https://x.test/\"],[\"wait\",\"--fn\",\"window.pagefind\"],[\"eval\",\"window.pagefind.search('a')\"]]\n");
 
 	[Test]
 	public void ExportTranslatesOurChecks() =>
