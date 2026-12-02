@@ -109,6 +109,37 @@ public class BrowserTests(ChromeFixture chrome)
 	}
 
 	[Test]
+	public async Task WaitForFunctionReturnsTheValueOnceTheExpressionIsTruthy()
+	{
+		_ = chrome.Browser; // skips without a Chrome
+		await using var server = new SlowServer(TimeSpan.Zero);
+		await using var context = await chrome.Browser.NewContextAsync();
+		var page = await context.NewPageAsync();
+		await page.GotoAsync(server.Url + "links");
+		await page.EvaluateAsync("setTimeout(() => { window.ready = { n: 42 }; }, 300)");
+
+		var value = await page.WaitForFunctionAsync("window.ready", TimeSpan.FromSeconds(10), TimeSpan.FromMilliseconds(10));
+
+		value.GetProperty("n").GetInt32().Should().Be(42);
+		(await page.WaitForFunctionAsync("Promise.resolve('done')")).GetString().Should().Be("done");
+	}
+
+	[Test]
+	public async Task WaitForFunctionTimesOutWithThePageState()
+	{
+		_ = chrome.Browser; // skips without a Chrome
+		await using var server = new SlowServer(TimeSpan.Zero);
+		await using var context = await chrome.Browser.NewContextAsync();
+		var page = await context.NewPageAsync();
+		await page.GotoAsync(server.Url + "links");
+
+		var act = () => page.WaitForFunctionAsync("window.never", TimeSpan.FromMilliseconds(300));
+
+		var thrown = await act.Should().ThrowAsync<TimeoutException>();
+		thrown.Which.Message.Should().StartWith("Timed out after 0s waiting for 'window.never' to be truthy.\nPage state when it gave up:\n");
+	}
+
+	[Test]
 	public async Task AFailedNavigationThrowsWithTheBrowsersError()
 	{
 		await using var context = await chrome.Browser.NewContextAsync();
