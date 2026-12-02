@@ -63,6 +63,7 @@ find nth <n> <sel> [action] [text]
 | `wait --text <text>` | until the page shows the text |
 | `wait --url <glob>` | until the URL matches: `**` anything, `*` anything but `/` |
 | `wait --load load\|domcontentloaded\|networkidle` | the current document's load state |
+| `wait --fn <expression>` | until the page expression is truthy; a promise is awaited. An expression that throws, such as reading a property of an undefined global, fails the step: guard it with `window.x && window.x.y` |
 | `set viewport <w> <h> [scale]` | the viewport size, and device scale factor |
 | `set media dark\|light` | `prefers-color-scheme` |
 | `set device <name>` | one of twelve devices by their Playwright names (`iPhone 14`, `Pixel 7`, …) |
@@ -82,6 +83,7 @@ All checkpoints.
 | `get text\|html\|value\|count\|box\|styles <sel>` | the element's text, outer HTML, value, number of matches, box, computed styles |
 | `get attr <sel> <name>` | an attribute |
 | `get title`, `get url` | |
+| `eval <js>` | the expression's value as JSON (`undefined` when it has none); a promise is awaited. Quote it as a shell would: `eval "window.pagefind.search('rust').then(r => r.results.length)"` |
 | `is visible\|enabled\|checked <sel>` | `true` or `false`, without waiting |
 | `console [--clear]` | console messages since the page opened, `[log] text`; `--clear` forgets them and prints nothing |
 | `errors [--clear]` | uncaught errors, `message (url:line:column)` |

@@ -358,16 +358,55 @@ public sealed class Page
 		return new System.Text.RegularExpressions.Regex(regex.Append('$').ToString(), System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 	}
 
-	private async Task PollAsync(Func<Task<bool>> done, string what, CancellationToken cancellationToken)
+	/// <summary>
+	/// Waits until <paramref name="expression"/> is truthy in the page and returns its value as JSON; a promise is awaited
+	/// first. The expression is evaluated every <paramref name="pollInterval"/> (default 50ms) until it is truthy or
+	/// <paramref name="timeout"/> (default <see cref="NavigationTimeout"/>) passes, which throws a <see cref="TimeoutException"/>
+	/// with the page state. An expression that throws, such as reading a property of an undefined global, fails the wait
+	/// with a <see cref="PageScriptException"/>; guard it with <c>window.x &amp;&amp; window.x.y</c>.
+	/// </summary>
+	public async Task<JsonElement> WaitForFunctionAsync(
+		string expression,
+		TimeSpan? timeout = null,
+		TimeSpan? pollInterval = null,
+		CancellationToken cancellationToken = default
+	)
 	{
+		ArgumentNullException.ThrowIfNull(expression);
+		var wrapped = "(async () => { const value = await (" + expression + "\n); return value ? { value } : null; })()";
+		JsonElement found = default;
+		await PollAsync(
+			async () =>
+			{
+				var result = await EvaluateAsync(wrapped, cancellationToken).ConfigureAwait(false);
+				if (result.ValueKind != JsonValueKind.Object)
+					return false;
+				found = result.TryGetProperty("value", out var v) ? v.Clone() : default;
+				return true;
+			},
+			$"'{expression}' to be truthy",
+			cancellationToken,
+			timeout,
+			pollInterval
+		).ConfigureAwait(false);
+		return found;
+	}
+
+	private async Task PollAsync(
+		Func<Task<bool>> done,
+		string what,
+		CancellationToken cancellationToken,
+		TimeSpan? timeout = null,
+		TimeSpan? pollInterval = null
+	)
+	{
+		var limit = timeout ?? NavigationTimeout;
 		var started = System.Diagnostics.Stopwatch.StartNew();
 		while (!await done().ConfigureAwait(false))
 		{
-			if (started.Elapsed >= NavigationTimeout)
-				throw new TimeoutException(
-					$"Timed out after {NavigationTimeout.TotalSeconds:0}s waiting for {what}." + await StateAsync().ConfigureAwait(false)
-				);
-			await Task.Delay(50, cancellationToken).ConfigureAwait(false);
+			if (started.Elapsed >= limit)
+				throw new TimeoutException($"Timed out after {limit.TotalSeconds:0}s waiting for {what}." + await StateAsync().ConfigureAwait(false));
+			await Task.Delay(pollInterval ?? TimeSpan.FromMilliseconds(50), cancellationToken).ConfigureAwait(false);
 		}
 	}
 

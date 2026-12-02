@@ -22,7 +22,7 @@ export type Command =
   | { type: 'history'; direction: 'back' | 'forward' | 'reload' }
   | { type: 'act'; action: string; target: Target; values?: string[] }
   | { type: 'press'; keys: string }
-  | { type: 'wait'; target?: Target; milliseconds?: number; url?: string; loadState?: string }
+  | { type: 'wait'; target?: Target; milliseconds?: number; url?: string; loadState?: string; function?: string }
   | {
       type: 'set';
       setting: string;
@@ -59,7 +59,7 @@ export type Command =
   | { type: 'scroll'; direction: string; pixels: number; within?: Target }
   | { type: 'keyboard'; mode: string; text: string }
   | { type: 'snapshot'; compact?: true; interactive?: true; depth?: number; urls?: true; selector?: string }
-  | { type: 'read'; what: string; target?: Target; attribute?: string }
+  | { type: 'read'; what: string; target?: Target; attribute?: string; expression?: string }
   | {
       type: 'expect';
       matcher: ExpectMatcher;
