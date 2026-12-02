@@ -19,7 +19,7 @@ internal sealed class SlowServer : IAsyncDisposable
 
 	public SlowServer(TimeSpan imageDelay)
 	{
-		var port = FreePort();
+		var port = TestPort.Free();
 		// localhost, not 127.0.0.1: HttpListener on Windows needs no URL reservation for it.
 		Url = $"http://localhost:{port}/";
 		_listener.Prefixes.Add(Url);
@@ -141,13 +141,6 @@ internal sealed class SlowServer : IAsyncDisposable
 				catch (Exception e) when (e is HttpListenerException or ObjectDisposedException or IOException) { }
 			});
 		}
-	}
-
-	private static int FreePort()
-	{
-		using var probe = new TcpListener(IPAddress.Loopback, 0);
-		probe.Start();
-		return ((IPEndPoint)probe.LocalEndpoint).Port;
 	}
 
 	public async ValueTask DisposeAsync()
