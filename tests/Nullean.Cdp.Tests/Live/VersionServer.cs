@@ -18,7 +18,7 @@ internal sealed class VersionServer : IAsyncDisposable
 	public VersionServer(Func<int, string> build, TimeSpan? startAfter = null)
 	{
 		_build = build;
-		var port = FreePort();
+		var port = TestPort.Free();
 		Url = $"http://localhost:{port}/";
 		_listener.Prefixes.Add(Url);
 		_serving = Task.Run(async () =>
@@ -27,7 +27,16 @@ internal sealed class VersionServer : IAsyncDisposable
 				return;
 			if (startAfter is { } wait)
 				await Task.Delay(wait);
-			_listener.Start();
+			try
+			{
+				_listener.Start();
+			}
+			catch (ObjectDisposedException)
+			{
+				// Disposed before the delayed start got to run: nothing to serve.
+				return;
+			}
+
 			await ServeAsync();
 		});
 	}
@@ -80,13 +89,6 @@ internal sealed class VersionServer : IAsyncDisposable
 			context.Response.Close();
 		}
 		catch (Exception e) when (e is HttpListenerException or ObjectDisposedException or IOException) { }
-	}
-
-	private static int FreePort()
-	{
-		using var probe = new TcpListener(IPAddress.Loopback, 0);
-		probe.Start();
-		return ((IPEndPoint)probe.LocalEndpoint).Port;
 	}
 
 	public async ValueTask DisposeAsync()
