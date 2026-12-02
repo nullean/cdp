@@ -27,7 +27,16 @@ internal sealed class VersionServer : IAsyncDisposable
 				return;
 			if (startAfter is { } wait)
 				await Task.Delay(wait);
-			_listener.Start();
+			try
+			{
+				_listener.Start();
+			}
+			catch (ObjectDisposedException)
+			{
+				// Disposed before the delayed start got to run: nothing to serve.
+				return;
+			}
+
 			await ServeAsync();
 		});
 	}
