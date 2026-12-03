@@ -28,7 +28,7 @@ export const DEVICES = [
 ];
 
 const SUPPORTED =
-  'allow, feature, end, open, back, forward, reload, click, dblclick, hover, focus, scrollintoview, fill, type, check, uncheck, select, upload, drag, scroll, press, keyboard, find, wait, set, snapshot, get, console, errors, network, links, screenshot, a11y, timings, vitals, metrics, is, expect';
+  'allow, feature, end, open, back, forward, reload, click, dblclick, hover, focus, scrollintoview, fill, type, check, uncheck, select, upload, drag, scroll, press, keyboard, find, wait, set, snapshot, get, eval, console, errors, network, links, screenshot, a11y, timings, vitals, metrics, is, expect';
 
 const TIMING_NAMES = ['ttfb', 'first-paint', 'fcp', 'dom-interactive', 'dom-content-loaded', 'load'];
 const VITAL_NAMES = ['ttfb', 'fcp', 'lcp', 'cls', 'inp'];
@@ -186,6 +186,9 @@ function parseCommand(a: string[]): Command {
       return parseSnapshot(rest);
     case 'get':
       return parseGet(rest);
+    case 'eval':
+      if (rest.length !== 1) throw usage('eval <js>');
+      return { type: 'read', what: 'eval', expression: rest[0] };
     case 'timings':
     case 'vitals':
     case 'metrics':
@@ -287,15 +290,15 @@ function parseFind(rest: string[]): Command {
 }
 
 function parseWait(rest: string[]): Command {
-  const u = 'wait <selector>|<ms>|--text <text>|--url <glob>|--load load|domcontentloaded|networkidle';
+  const u = 'wait <selector>|<ms>|--text <text>|--url <glob>|--load load|domcontentloaded|networkidle|--fn <expression>';
   if (rest.length === 2 && rest[0] === '--text') return { type: 'wait', target: { kind: 'text', value: rest[1] } };
   if (rest.length === 2 && rest[0] === '--url') return { type: 'wait', url: rest[1] };
   if (rest.length === 2 && rest[0] === '--load') {
     if (['load', 'domcontentloaded', 'networkidle'].includes(rest[1])) return { type: 'wait', loadState: rest[1] };
     throw usage(u);
   }
-  if (rest.length >= 1 && (rest[0] === '--fn' || rest[0] === '--download'))
-    throw fail(`wait ${rest[0]} is not supported in journeys: it runs page script or saves files.`);
+  if (rest.length === 2 && rest[0] === '--fn') return { type: 'wait', function: rest[1] };
+  if (rest.length >= 1 && rest[0] === '--download') throw fail('wait --download is not supported in journeys: it saves files.');
   if (rest.length !== 1 || rest[0].startsWith('--')) throw usage(u);
   const ms = parseUInt(rest[0]);
   return ms !== undefined ? { type: 'wait', milliseconds: ms } : { type: 'wait', target: css(rest[0]) };

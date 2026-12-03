@@ -25,7 +25,7 @@ internal sealed class WriteServer : IAsyncDisposable
 
 	public WriteServer()
 	{
-		Url = $"http://localhost:{FreePort()}/";
+		Url = $"http://localhost:{TestPort.Free()}/";
 		_listener.Prefixes.Add(Url);
 		_listener.Start();
 		_serving = Task.Run(ServeAsync);
@@ -64,13 +64,6 @@ internal sealed class WriteServer : IAsyncDisposable
 			}
 			catch (Exception e) when (e is HttpListenerException or ObjectDisposedException or IOException) { }
 		}
-	}
-
-	private static int FreePort()
-	{
-		using var probe = new TcpListener(IPAddress.Loopback, 0);
-		probe.Start();
-		return ((IPEndPoint)probe.LocalEndpoint).Port;
 	}
 
 	public async ValueTask DisposeAsync()

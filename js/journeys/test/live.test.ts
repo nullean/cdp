@@ -54,6 +54,37 @@ test('a failing step stops the run and names the step', async (t) => {
   assert.equal(result.failure?.command, 'find role button click --name "No such button"');
 });
 
+test('eval records its result as JSON and wait --fn polls until truthy', async (t) => {
+  if (skip) return t.skip(skip);
+  const page = await (await browser!.newContext()).newPage();
+  const journey = parseJourney(
+    [
+      'open actions.html',
+      `eval "(setTimeout(() => { window.ready = { n: 42, tags: ['a'] }; }, 300), 'armed')"`,
+      'wait --fn "window.ready"',
+      'eval "window.ready"',
+      `eval "Promise.resolve([1, 'two', null])"`,
+      'eval "void 0"',
+    ].join('\n'),
+    'eval.journey',
+  );
+  const result = await runJourney(page, journey, { baseUrl: origin + '/', warn: () => {} });
+  assert.equal(result.failure, undefined, JSON.stringify(result.failure));
+  assert.deepEqual(
+    result.checkpoints.map((c) => [c.line, c.output]),
+    [[2, '"armed"'], [4, '{"n":42,"tags":["a"]}'], [5, '[1,"two",null]'], [6, 'undefined']],
+  );
+});
+
+test('a wait --fn that never holds fails naming the line', async (t) => {
+  if (skip) return t.skip(skip);
+  const page = await (await browser!.newContext()).newPage();
+  const journey = parseJourney('open actions.html\nwait --fn "window.never"', 'fn.journey');
+  const result = await runJourney(page, journey, { baseUrl: origin + '/', navigationTimeout: 1000, warn: () => {} });
+  assert.equal(result.failure?.line, 2);
+  assert.equal(result.failure?.command, 'wait --fn window.never');
+});
+
 test('a host outside the allow list is refused', async (t) => {
   if (skip) return t.skip(skip);
   const page = await (await browser!.newContext()).newPage();

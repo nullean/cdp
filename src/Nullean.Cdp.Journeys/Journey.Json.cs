@@ -131,6 +131,7 @@ public sealed partial class Journey
 					json.WriteNumber("milliseconds", ms);
 				WriteOptional(json, "url", c.Url);
 				WriteOptional(json, "loadState", c.LoadState);
+				WriteOptional(json, "function", c.Function);
 				break;
 			case SetCommand c:
 				json.WriteString("type", "set");
@@ -281,6 +282,7 @@ public sealed partial class Journey
 				if (c.Target is { } readTarget)
 					WriteTarget(json, "target", readTarget);
 				WriteOptional(json, "attribute", c.Attribute);
+				WriteOptional(json, "expression", c.Expression);
 				break;
 			default:
 				throw new NotSupportedException($"{command.GetType().Name} has no JSON form: add it to Journey.WriteCommand.");

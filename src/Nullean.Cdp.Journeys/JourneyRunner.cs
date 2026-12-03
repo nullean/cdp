@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Nullean.Cdp.Accessibility;
 using Nullean.Cdp.Protocol;
 
@@ -406,6 +407,9 @@ public static class JourneyRunner
 				return null;
 			case WaitCommand { Url: { } glob }:
 				await page.WaitForUrlAsync(glob, ct).ConfigureAwait(false);
+				return null;
+			case WaitCommand { Function: { } expression }:
+				await page.WaitForFunctionAsync(expression, cancellationToken: ct).ConfigureAwait(false);
 				return null;
 			case WaitCommand { LoadState: { } state }:
 				await page.WaitForLoadStateAsync(state, ct).ConfigureAwait(false);
@@ -870,6 +874,7 @@ public static class JourneyRunner
 		return read.What switch
 		{
 			"title" => await page.TitleAsync(ct).ConfigureAwait(false),
+			"eval" => Json(await page.EvaluateAsync(read.Expression!, ct).ConfigureAwait(false)),
 			"console" => string.Join('\n', page.ConsoleMessages),
 			"errors" => string.Join('\n', page.Errors),
 			"url" => await page.UrlAsync(ct).ConfigureAwait(false),
@@ -887,5 +892,8 @@ public static class JourneyRunner
 		};
 
 		static string Bool(bool value) => value ? "true" : "false";
+
+		// The result as JSON; a script that returns undefined has no value, which reads as "undefined".
+		static string Json(JsonElement value) => value.ValueKind == JsonValueKind.Undefined ? "undefined" : value.GetRawText();
 	}
 }

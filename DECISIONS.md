@@ -190,11 +190,21 @@ Every agent-browser command that acts on or reads the page in a repeatable way i
 `set credentials`, and `snapshot -u`. `site/journeys/more.journey` uses them; exported and run with agent-browser
 0.41.0 all 37 steps succeeded, and `MoreCommandTests` expects the values it read.
 
-- **Still left out, on purpose:** refs; `eval` and `wait --fn` (page script); cookies, storage, `state`, `connect`,
+- **Still left out, on purpose:** refs; cookies, storage, `state`, `connect`,
   `auth` (session state and credentials outside the journey); tabs, `screenshot`, `pdf`, `record`, `download` and
   `wait --download` (files and windows); `snapshot --delta`/`--full` (a checkpoint records the whole tree and the
   transcript diff shows the change); `get cdp-url`; `mouse` (raw coordinates); `set headers`'s cleared-for-new-tabs
   nuance.
+- **`eval <js>` and `wait --fn <expression>` run page script, now (nullean/cdp#70, #52).** They were left out so a
+  shared journey could not reach outside the page it tests; the page is already what a journey drives, so a script in
+  it reaches no more than the page's own scripts, and the allow list and `--read-only` still guard every request it
+  makes. The need was a page whose behaviour is only visible through its JS API (`window.pagefind.search`), which
+  otherwise falls back to `Page.EvaluateAsync` outside journeys. `eval` is a checkpoint (a `read` with `what: "eval"`):
+  the transcript holds the result as JSON, `undefined` when there is none, a promise awaited; it takes one argument, so
+  agent-browser's `eval --stdin` and `-b` are not accepted. `wait --fn` polls with `Page.WaitForFunctionAsync` up to
+  the navigation timeout, and a throwing expression fails the wait instead of counting as falsy, so a typo is not
+  mistaken for "not yet". Both export to agent-browser unchanged. In the Playwright runner a string that is a function
+  (`() => x`) is called there, but only evaluated by Nullean.Cdp; write an expression in journeys.
 - **Differences found:** agent-browser's `set geo` left a `file://` page without permission (`geo error 1`); this
   runner grants geolocation to the context, so the page reads the position. `get box` prints the same
   `x:      10` lines; `get styles` the same sorted `property: value` lines.
@@ -218,8 +228,8 @@ Every agent-browser command that acts on or reads the page in a repeatable way i
   starts (from the event, else `Network.getRequestPostData` right away), because a navigation drops them; a failure prints a body's
   size, never its text, so a payload with secrets does not reach a log. `same-document` compares `Page.DocumentLoads` with its
   value when the last acting step began (an `init` lifecycle event is a new document; `pushState` and htmx swaps are not), taken
-  after a navigation step instead so `open` then `expect same-document` holds. Page script (`eval`) stays out: this is what the
-  `window.__noReload` marker was for.
+  after a navigation step instead so `open` then `expect same-document` holds. Page script is `eval` and `wait --fn` (see below); the
+  `window.__noReload` marker was for a time before they existed.
 - **A request started during unload is not recorded, and `about:` URLs are refused.** Found while testing `expect request` against a
   page that flushes telemetry in `pagehide`: the server got the POST, but `Network.requestWillBeSent` never arrived, and Playwright's
   `request` event never fired either (a `fetch` with and without `keepalive`, `sendBeacon`, from `pagehide` and from

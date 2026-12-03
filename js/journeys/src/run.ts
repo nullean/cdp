@@ -387,7 +387,8 @@ export class JourneyRun {
         return;
       }
       case 'wait':
-        if (c.url !== undefined) await page.waitForURL(c.url);
+        if (c.function !== undefined) await page.waitForFunction(c.function, undefined, { timeout: this.options.navigationTimeout });
+        else if (c.url !== undefined) await page.waitForURL(c.url);
         else if (c.loadState) await page.waitForLoadState(c.loadState as 'load' | 'domcontentloaded' | 'networkidle');
         else if (c.milliseconds !== undefined) await page.waitForTimeout(c.milliseconds);
         else await this.locator(c.target!).waitFor({ state: 'visible' });
@@ -700,6 +701,7 @@ export class JourneyRun {
     const page = this.page;
     switch (c.what) {
       case 'title': return page.title();
+      case 'eval': return JSON.stringify(await page.evaluate(c.expression!)) ?? 'undefined';
       case 'url': return page.url();
       case 'console': return this.consoleLog.join('\n');
       case 'errors': return this.errorLog.join('\n');

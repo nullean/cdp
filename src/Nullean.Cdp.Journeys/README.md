@@ -52,7 +52,7 @@ if (result.Failure is { } failure)
   accessibility rules), and `timings`, `vitals` and `metrics` (raw, or `--budget lcp=2500 cls=0.1` for stable
   transcripts). `--strict` on `network requests`, `links` and `a11y` fails the step instead of listing.
   `screenshot [selector] <path.png> [--full]` and `network har start` / `network har stop <path>` write into the
-  artifacts folder. Left out on purpose: refs, `eval`, cookies and session state, tabs and downloads. Anything
+  artifacts folder. Left out on purpose: refs, cookies and session state, tabs and downloads. Anything
   unsupported is an error that names the line.
 - **No refs.** `@e3` changes from run to run, so journeys use `find role … --name`, `find text`, `find label` or CSS.
 - **Quoting** is a shell's: double or single quotes, backslash escapes. `# ` starts a comment, but `#id` is a selector.
