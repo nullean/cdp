@@ -43,6 +43,42 @@ public class JourneyRunnerTests(ChromeFixture chrome)
 	}
 
 	[Test]
+	public async Task EvalRecordsItsResultAsJsonAndWaitFnPollsUntilTruthy()
+	{
+		var journey = Journey.Parse(
+			"open actions.html\n" + "eval \"(setTimeout(() => { window.ready = { n: 42, tags: ['a'] }; }, 300), 'armed')\"\n" + "wait --fn \"window.ready\"\n" +
+				"eval \"window.ready\"\n" + "eval \"Promise.resolve([1, 'two', null])\"\n" + "eval \"void 0\"",
+			"eval.journey"
+		);
+
+		var result = await JourneyRunner.RunAsync(journey, chrome.Browser, new JourneyOptions { BaseUrl = Site });
+
+		result.Failure.Should().BeNull();
+		result
+			.Checkpoints
+			.Select(c => (c.Line, c.Command, c.Output))
+			.Should()
+			.Equal(
+				(2, "eval \"(setTimeout(() => { window.ready = { n: 42, tags: ['a'] }; }, 300), 'armed')\"", "\"armed\""),
+				(4, "eval window.ready", "{\"n\":42,\"tags\":[\"a\"]}"),
+				(5, "eval \"Promise.resolve([1, 'two', null])\"", "[1,\"two\",null]"),
+				(6, "eval \"void 0\"", "undefined")
+			);
+	}
+
+	[Test]
+	public async Task AWaitFnThatNeverHoldsFailsNamingTheLine()
+	{
+		var journey = Journey.Parse("open actions.html\nwait --fn \"window.never\"", "fn.journey");
+
+		var result = await JourneyRunner.RunAsync(journey, chrome.Browser, new JourneyOptions { BaseUrl = Site, NavigationTimeout = TimeSpan.FromSeconds(1) });
+
+		result.Passed.Should().BeFalse();
+		(result.Failure!.Line, result.Failure.Command).Should().Be((2, "wait --fn window.never"));
+		result.Failure.Message.Should().Contain("waiting for 'window.never' to be truthy");
+	}
+
+	[Test]
 	public async Task AFailingStepStopsTheRunAndKeepsEarlierCheckpoints()
 	{
 		var journey = Journey.Parse("open actions.html\nget title\nclick #missing\nget url", "fail.journey");

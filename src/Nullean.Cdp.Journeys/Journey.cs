@@ -62,10 +62,17 @@ public sealed record ActCommand(string Action, JourneyTarget Target, IReadOnlyLi
 public sealed record PressCommand(string Keys) : JourneyCommand;
 
 /// <summary>
-/// <c>wait &lt;selector&gt;</c>, <c>wait &lt;ms&gt;</c>, <c>wait --text &lt;text&gt;</c>, <c>wait --url &lt;glob&gt;</c> or
-/// <c>wait --load load|domcontentloaded|networkidle</c>.
+/// <c>wait &lt;selector&gt;</c>, <c>wait &lt;ms&gt;</c>, <c>wait --text &lt;text&gt;</c>, <c>wait --url &lt;glob&gt;</c>,
+/// <c>wait --load load|domcontentloaded|networkidle</c> or <c>wait --fn &lt;expression&gt;</c>, which polls until the
+/// page expression is truthy.
 /// </summary>
-public sealed record WaitCommand(JourneyTarget? Target, int? Milliseconds, string? Url = null, string? LoadState = null) : JourneyCommand;
+public sealed record WaitCommand(
+	JourneyTarget? Target,
+	int? Milliseconds,
+	string? Url = null,
+	string? LoadState = null,
+	string? Function = null
+) : JourneyCommand;
 
 /// <summary>
 /// <c>set viewport &lt;w&gt; &lt;h&gt; [scale]</c>, <c>set media dark|light</c>, <c>set device &lt;name&gt;</c>,
@@ -196,8 +203,11 @@ public sealed record SnapshotCommand(AxSnapshotOptions Options) : JourneyCommand
 	public override bool IsCheckpoint => true;
 }
 
-/// <summary><c>get …</c>, <c>is …</c> or <c>find … text</c>: a checkpoint that reads one value.</summary>
-public sealed record ReadCommand(string What, JourneyTarget? Target, string? Attribute = null) : JourneyCommand
+/// <summary>
+/// <c>get …</c>, <c>is …</c>, <c>find … text</c> or <c>eval &lt;js&gt;</c>: a checkpoint that reads one value.
+/// <see cref="Expression"/> is the script of <c>eval</c>, whose reading is its result as JSON.
+/// </summary>
+public sealed record ReadCommand(string What, JourneyTarget? Target, string? Attribute = null, string? Expression = null) : JourneyCommand
 {
 	/// <inheritdoc />
 	public override bool IsCheckpoint => true;
@@ -344,7 +354,7 @@ public sealed partial class Journey
 		"press <key>",
 		"keyboard type|inserttext <text>",
 		"find role|text|label|placeholder|alt|title|testid <value> | first|last <selector> | nth <n> <selector> [click|fill|check|hover|text] [text] [--name <name>] [--exact]",
-		"wait <selector>|<ms>|--text <text>|--url <glob>|--load <state>",
+		"wait <selector>|<ms>|--text <text>|--url <glob>|--load <state>|--fn <expression>",
 		"set viewport <w> <h> [scale]",
 		"set media dark|light",
 		"set device <name>",
@@ -357,6 +367,7 @@ public sealed partial class Journey
 		"get attr <selector> <name>",
 		"get title",
 		"get url",
+		"eval <js>",
 		"console [--clear]",
 		"errors [--clear]",
 		"network requests [--clear] [--filter <url>] [--type <types>] [--method <method>] [--status <code>] [--failed] [--strict]",
@@ -407,6 +418,7 @@ public sealed partial class Journey
 			"set" => ParseSet(rest),
 			"snapshot" => ParseSnapshot(rest),
 			"get" => ParseGet(rest),
+			"eval" => rest.Length == 1 ? new ReadCommand("eval", null, Expression: rest[0]) : throw Usage("eval <js>"),
 			"timings" or "vitals" or "metrics" => ParsePerformance(command, rest),
 			"network" => ParseNetwork(rest),
 			"a11y" => ParseAudit(rest),
@@ -548,15 +560,17 @@ public sealed partial class Journey
 
 	private static WaitCommand ParseWait(string[] rest)
 	{
-		const string usage = "wait <selector>|<ms>|--text <text>|--url <glob>|--load load|domcontentloaded|networkidle";
+		const string usage = "wait <selector>|<ms>|--text <text>|--url <glob>|--load load|domcontentloaded|networkidle|--fn <expression>";
 		if (rest.Length == 2 && rest[0] == "--text")
 			return new WaitCommand(new JourneyTarget(LocatorKind.Text, rest[1]), null);
 		if (rest.Length == 2 && rest[0] == "--url")
 			return new WaitCommand(null, null, Url: rest[1]);
 		if (rest.Length == 2 && rest[0] == "--load")
 			return rest[1] is "load" or "domcontentloaded" or "networkidle" ? new WaitCommand(null, null, LoadState: rest[1]) : throw Usage(usage);
-		if (rest.Length >= 1 && rest[0] is "--fn" or "--download")
-			throw new JourneySyntaxException($"wait {rest[0]} is not supported in journeys: it runs page script or saves files.");
+		if (rest.Length == 2 && rest[0] == "--fn")
+			return new WaitCommand(null, null, Function: rest[1]);
+		if (rest.Length >= 1 && rest[0] == "--download")
+			throw new JourneySyntaxException("wait --download is not supported in journeys: it saves files.");
 		if (rest.Length != 1 || rest[0].StartsWith("--", StringComparison.Ordinal))
 			throw Usage(usage);
 		return int.TryParse(rest[0], NumberStyles.None, CultureInfo.InvariantCulture, out var ms)

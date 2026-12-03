@@ -39,6 +39,7 @@ its pages. Downloads are denied in every context.
 |---|---|
 | `GotoAsync`, `BackAsync`, `ForwardAsync`, `ReloadAsync` | navigate, waiting for `load` |
 | `WaitForUrlAsync(glob)`, `WaitForLoadStateAsync(state)` | |
+| `WaitForFunctionAsync(expression, timeout, pollInterval)` | Polls until the expression is truthy, returns its value |
 | `SetViewportAsync`, `SetDeviceAsync`, `SetColorSchemeAsync`, `SetGeolocationAsync`, `SetOfflineAsync`, `SetExtraHeadersAsync` | emulation |
 | `PressAsync(keys)`, `ScrollAsync(dx, dy)`, `Mouse`, `Keyboard` | input not tied to an element |
 | `UrlAsync`, `TitleAsync`, `EvaluateAsync(expression)` | |

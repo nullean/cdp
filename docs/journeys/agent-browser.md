@@ -34,7 +34,6 @@ read the values this runner reads.
 | agent-browser | Why |
 |---|---|
 | `@e1` refs | they change from snapshot to snapshot |
-| `eval`, `wait --fn` | page script |
 | cookies, storage, `state`, `connect`, `auth` | session state and credentials from outside the journey |
 | tabs, `pdf`, `record`, `download`, `wait --download` | windows and files |
 | `snapshot --delta`, `--full` | a checkpoint records the whole tree; a snapshot diff shows the change |

@@ -54,8 +54,9 @@ internal sealed class VersionServer : IAsyncDisposable
 			{
 				context = await _listener.GetContextAsync();
 			}
-			catch (Exception e) when (e is HttpListenerException or ObjectDisposedException or InvalidOperationException)
+			catch (Exception e) when (e is HttpListenerException or ObjectDisposedException or InvalidOperationException or ArgumentException)
 			{
+				// ArgumentException: on Windows a dispose that lands after Start but before the first accept reports an invalid handle.
 				return;
 			}
 
